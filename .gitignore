@@ -1,0 +1,4 @@
+.env
+api/vendor/
+api/var/
+front/node_modules/
