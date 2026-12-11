@@ -42,6 +42,7 @@ services:
     environment:
       DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}?serverVersion=8.4&charset=utf8mb4
       MONGODB_URL: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongo:27017
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE}
     ports:
       - "8000:8000"
     volumes:
