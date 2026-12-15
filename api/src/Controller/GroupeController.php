@@ -12,6 +12,7 @@ use App\Entity\Utilisateur;
 use App\Enum\RoleGroupe;
 use App\Repository\AppartenanceRepository;
 use App\Security\GroupeVoter;
+use App\Service\JournalActivite;
 use App\Service\NotePresenter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -29,6 +30,7 @@ class GroupeController extends AbstractController
         private EntityManagerInterface $em,
         private AppartenanceRepository $adhesions,
         private NotePresenter $presentateur,
+        private JournalActivite $journal,
     ) {
     }
 
@@ -52,6 +54,8 @@ class GroupeController extends AbstractController
         $this->em->persist($groupe);
         $this->em->persist(new Appartenance($utilisateur, $groupe, RoleGroupe::Proprietaire));
         $this->em->flush();
+
+        $this->journal->enregistrer($utilisateur, 'creation_groupe', 'groupe', $groupe->getId(), $groupe->getId());
 
         return $this->json($this->resume($groupe, RoleGroupe::Proprietaire, 1), Response::HTTP_CREATED);
     }
@@ -98,7 +102,7 @@ class GroupeController extends AbstractController
 
     /** Ajoute un membre, désigné par son pseudo (propriétaire uniquement). */
     #[Route('/{id<\d+>}/membres', name: 'api_groupes_ajout_membre', methods: ['POST'])]
-    public function ajouterMembre(Groupe $groupe, #[MapRequestPayload] MembreDto $dto): JsonResponse
+    public function ajouterMembre(Groupe $groupe, #[MapRequestPayload] MembreDto $dto, #[CurrentUser] Utilisateur $acteur): JsonResponse
     {
         $this->denyAccessUnlessGranted(GroupeVoter::GERER, $groupe);
 
@@ -112,6 +116,11 @@ class GroupeController extends AbstractController
 
         $this->em->persist(new Appartenance($invite, $groupe, RoleGroupe::from($dto->role)));
         $this->em->flush();
+
+        $this->journal->enregistrer(
+            $acteur, 'adhesion_groupe', 'groupe', $groupe->getId(), $groupe->getId(),
+            ['membre_id' => $invite->getId(), 'role' => $dto->role],
+        );
 
         return $this->json(['pseudo' => $invite->getPseudo(), 'role' => $dto->role], Response::HTTP_CREATED);
     }

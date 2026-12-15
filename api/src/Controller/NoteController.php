@@ -13,6 +13,7 @@ use App\Enum\RoleGroupe;
 use App\Repository\AppartenanceRepository;
 use App\Repository\NoteRepository;
 use App\Security\NoteVoter;
+use App\Service\JournalActivite;
 use App\Service\NotePresenter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ class NoteController extends AbstractController
     public function __construct(
         private NotePresenter $presentateur,
         private AppartenanceRepository $adhesions,
+        private JournalActivite $journal,
     ) {
     }
 
@@ -59,6 +61,12 @@ class NoteController extends AbstractController
         $em->persist($note);
         $em->flush();
 
+        $groupeId = $note->getGroupe()?->getId();
+        $this->journal->enregistrer($utilisateur, 'creation_note', 'note', $note->getId(), $groupeId);
+        if ($groupeId !== null) {
+            $this->journal->enregistrer($utilisateur, 'partage_note', 'note', $note->getId(), $groupeId);
+        }
+
         return $this->json($this->presentateur->presenter($note, $utilisateur), Response::HTTP_CREATED);
     }
 
@@ -79,21 +87,35 @@ class NoteController extends AbstractController
     ): JsonResponse {
         $this->denyAccessUnlessGranted(NoteVoter::MODIFIER, $note);
 
+        $ancienGroupeId = $note->getGroupe()?->getId();
         if (($erreur = $this->appliquer($note, $dto, $utilisateur, $em)) !== null) {
             return $erreur;
         }
         $em->flush();
 
+        $groupeId = $note->getGroupe()?->getId();
+        $this->journal->enregistrer($utilisateur, 'modification_note', 'note', $note->getId(), $groupeId);
+        if ($groupeId !== null && $groupeId !== $ancienGroupeId) {
+            $this->journal->enregistrer($utilisateur, 'partage_note', 'note', $note->getId(), $groupeId);
+        }
+
         return $this->json($this->presentateur->presenter($note, $utilisateur));
     }
 
     #[Route('/{id<\d+>}', name: 'api_notes_suppression', methods: ['DELETE'])]
-    public function supprimer(Note $note, EntityManagerInterface $em): JsonResponse
+    public function supprimer(Note $note, EntityManagerInterface $em, #[CurrentUser] Utilisateur $utilisateur): JsonResponse
     {
         $this->denyAccessUnlessGranted(NoteVoter::SUPPRIMER, $note);
 
+        $idNote = $note->getId();
+        $groupeId = $note->getGroupe()?->getId();
+        // Si le propriétaire d'un groupe supprime la note d'un autre membre, on le consigne.
+        $details = $note->getAuteur() !== $utilisateur ? ['auteur_id' => $note->getAuteur()->getId()] : [];
+
         $em->remove($note);
         $em->flush();
+
+        $this->journal->enregistrer($utilisateur, 'suppression_note', 'note', $idNote, $groupeId, $details);
 
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);
     }
