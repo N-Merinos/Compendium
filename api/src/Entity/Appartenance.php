@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Enum\RoleGroupe;
+use App\Repository\AppartenanceRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -10,7 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
  * Association APPARTENIR du MCD : un utilisateur dans un groupe, avec un rôle.
  * La clé primaire est composée de (id_utilisateur, id_groupe).
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: AppartenanceRepository::class)]
 #[ORM\Table(name: 'appartenir')]
 class Appartenance
 {

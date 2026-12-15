@@ -3,12 +3,13 @@
 namespace App\Entity;
 
 use App\Enum\ModeSignature;
+use App\Repository\NoteRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: NoteRepository::class)]
 #[ORM\Table(name: 'note')]
 #[ORM\HasLifecycleCallbacks]
 class Note
