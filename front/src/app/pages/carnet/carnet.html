@@ -1,0 +1,12 @@
+<header class="entete">
+  <span class="marque">Compendium<span>, le savoir partagé</span></span>
+  <div class="actions">
+    <app-bouton-daltonien />
+    <button type="button" class="lien-bouton quitter" (click)="auth.deconnexion()">Se déconnecter</button>
+  </div>
+</header>
+
+<main>
+  <h1>Bienvenue, {{ auth.utilisateur()?.pseudo }}</h1>
+  <p>Vous êtes connecté. Le carnet et vos notes arrivent à la prochaine étape.</p>
+</main>

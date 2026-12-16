@@ -1,1 +1,80 @@
-/* You can add global styles to this file, and also import other style files */
+/* Styles globaux de Compendium : palette « ancienne encyclopédie ». */
+:root {
+  --fond: #EFE6CF;
+  --carte: #F8F1DE;
+  --encre: #2A2118;
+  --discret: #5E5340;
+  --trait: #CDBF9F;
+  --bordeaux: #7A2323;
+  --entete: #3B1F1A;
+  --or: #C9A24B;
+  --or-clair: #E3C675;
+  --erreur: #8C1D18;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--encre);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1, h2 { font-family: Newsreader, Georgia, serif; font-weight: 600; }
+
+a { color: var(--bordeaux); text-decoration: none; }
+
+/* Liens : bleu-vert sourd par défaut ; en mode daltonien, bleu franc, souligné et plus épais.
+   L'information ne repose jamais sur la seule couleur. */
+.lk {
+  color: #2C5F6E;
+  text-decoration: underline;
+  text-decoration-color: #8FB0B8;
+  text-underline-offset: 3px;
+}
+.dalto .lk {
+  color: #1B5FAA;
+  text-decoration-color: #1B5FAA;
+  text-decoration-thickness: 1.5px;
+  font-weight: 500;
+}
+
+/* Bouton qui a l'apparence d'un lien (action sans changement de page). */
+.lien-bouton {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+label { font-weight: 600; font-size: 14px; }
+
+input[type=text], input[type=email], input[type=password] {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #B9A982;
+  border-radius: 6px;
+  font: inherit;
+  background: var(--carte);
+}
+
+input:focus-visible, button:focus-visible, a:focus-visible {
+  outline: 3px solid #1B5FAA;
+  outline-offset: 2px;
+}
+
+.btn-principal {
+  background: var(--bordeaux);
+  color: #FBF5E4;
+  border: 0;
+  border-radius: 6px;
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-principal:disabled { opacity: .6; cursor: progress; }

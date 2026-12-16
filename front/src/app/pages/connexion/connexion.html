@@ -1,0 +1,96 @@
+<div class="page">
+  <app-bouton-daltonien class="coin" />
+
+  <section class="presentation">
+    <p class="marque">Compendium<span>, le savoir partagé</span></p>
+    <h1>Archivez ce que vous apprenez. Retrouvez-le avec vos propres mots-clés.</h1>
+    <p class="intro">
+      Chaque note garde le lien de sa source. Partagez-la dans un groupe, signez-la à votre façon,
+      et gardez l'esprit critique : vérifiez toujours les sources.
+    </p>
+  </section>
+
+  <section class="carte">
+    @if (mode() === 'inscription') {
+      <h2>Créer un compte</h2>
+      <form [formGroup]="formInscription" (ngSubmit)="inscrire()" novalidate>
+        <div class="champ">
+          <label for="em">Adresse e-mail</label>
+          <input id="em" type="email" formControlName="email" placeholder="prenom@exemple.fr" autocomplete="email"
+                 [attr.aria-invalid]="invalide(formInscription, 'email')">
+          @if (invalide(formInscription, 'email')) {
+            <span class="aide-erreur">Saisissez une adresse e-mail valide.</span>
+          }
+        </div>
+        <div class="champ">
+          <label for="ps">Pseudo</label>
+          <input id="ps" type="text" formControlName="pseudo" placeholder="nico_dev" autocomplete="username"
+                 [attr.aria-invalid]="invalide(formInscription, 'pseudo')">
+          @if (invalide(formInscription, 'pseudo')) {
+            <span class="aide-erreur">Le pseudo doit faire de 3 à 50 caractères.</span>
+          }
+        </div>
+        <div class="champ">
+          <label for="nm">Nom (facultatif)</label>
+          <input id="nm" type="text" formControlName="nom" placeholder="Nicolas" autocomplete="name">
+        </div>
+        <div class="champ">
+          <label for="pw">Mot de passe</label>
+          <input id="pw" type="password" formControlName="motDePasse" placeholder="12 caractères minimum"
+                 autocomplete="new-password" [attr.aria-invalid]="invalide(formInscription, 'motDePasse')">
+          @if (invalide(formInscription, 'motDePasse')) {
+            <span class="aide-erreur">Le mot de passe doit faire au moins 12 caractères.</span>
+          }
+        </div>
+        <div class="champ">
+          <label class="case" for="maj">
+            <input id="maj" type="checkbox" formControlName="estMajeur">
+            <span>
+              Je déclare sur l'honneur avoir 18 ans ou plus.
+              <span class="note">Cette déclaration n'est pas vérifiée.</span>
+            </span>
+          </label>
+          @if (invalide(formInscription, 'estMajeur')) {
+            <span class="aide-erreur">Cette déclaration est nécessaire pour créer un compte.</span>
+          }
+        </div>
+        @if (erreur()) {
+          <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreur() }}</p>
+        }
+        <button type="submit" class="btn-principal" [disabled]="enCours()">Créer mon compte</button>
+      </form>
+      <p class="bascule">
+        Déjà inscrit ?
+        <button type="button" class="lk lien-bouton" (click)="changerMode('connexion')">Se connecter</button>
+      </p>
+    } @else {
+      <h2>Se connecter</h2>
+      <form [formGroup]="formConnexion" (ngSubmit)="seConnecter()" novalidate>
+        <div class="champ">
+          <label for="cem">Adresse e-mail</label>
+          <input id="cem" type="email" formControlName="email" autocomplete="email"
+                 [attr.aria-invalid]="invalide(formConnexion, 'email')">
+          @if (invalide(formConnexion, 'email')) {
+            <span class="aide-erreur">Saisissez une adresse e-mail valide.</span>
+          }
+        </div>
+        <div class="champ">
+          <label for="cpw">Mot de passe</label>
+          <input id="cpw" type="password" formControlName="motDePasse" autocomplete="current-password"
+                 [attr.aria-invalid]="invalide(formConnexion, 'motDePasse')">
+          @if (invalide(formConnexion, 'motDePasse')) {
+            <span class="aide-erreur">Saisissez votre mot de passe.</span>
+          }
+        </div>
+        @if (erreur()) {
+          <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreur() }}</p>
+        }
+        <button type="submit" class="btn-principal" [disabled]="enCours()">Se connecter</button>
+      </form>
+      <p class="bascule">
+        Pas encore de compte ?
+        <button type="button" class="lk lien-bouton" (click)="changerMode('inscription')">Créer un compte</button>
+      </p>
+    }
+  </section>
+</div>

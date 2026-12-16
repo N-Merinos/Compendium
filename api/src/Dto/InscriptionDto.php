@@ -18,7 +18,7 @@ class InscriptionDto
         public string $pseudo = '',
 
         #[Assert\NotBlank(message: 'Le mot de passe est obligatoire.')]
-        #[Assert\Length(min: 8, max: 72, minMessage: 'Le mot de passe doit faire au moins 8 caractères.')]
+        #[Assert\Length(min: 12, max: 72, minMessage: 'Le mot de passe doit faire au moins 12 caractères.')]
         public string $motDePasse = '',
 
         #[Assert\IsTrue(message: 'Vous devez déclarer avoir 18 ans ou plus.')]

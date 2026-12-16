@@ -1,0 +1,34 @@
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  background: var(--entete);
+  color: #FBF5E4;
+  border-bottom: 3px double var(--or);
+}
+.marque {
+  font-family: Newsreader, Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+.marque span {
+  font-weight: 400;
+  color: var(--or-clair);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.quitter {
+  color: #FBF5E4;
+  text-decoration: underline;
+}
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
