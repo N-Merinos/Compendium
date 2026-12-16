@@ -8,7 +8,7 @@ function Appel($methode, $chemin, $corps = $null, $jeton = $null) {
     $p = @{ Method = $methode; Uri = "$base$chemin"; ContentType = 'application/json'; Headers = @{} }
     if ($jeton) { $p.Headers.Authorization = "Bearer $jeton" }
     if ($corps) { $p.Body = ($corps | ConvertTo-Json -Depth 5) }
-    try { Invoke-RestMethod @p }
+    try { $r = Invoke-RestMethod @p; $r }
     catch { "ERREUR HTTP " + $_.Exception.Response.StatusCode.value__ }
 }
 
@@ -38,7 +38,7 @@ Titre "4. Alice liste ses notes, filtre par tag, puis recherche un mot"
 (Appel Get '/notes' $null $ta).Count
 (Appel Get '/notes?tag=docker' $null $ta).titre
 (Appel Get '/notes?q=commande' $null $ta).titre
-Appel Get '/tags' $null $ta
+Appel Get '/tags' $null $ta | ForEach-Object { "{0} ({1})" -f $_.libelle, $_.nbNotes }
 
 Titre "5. Bob essaie de lire, modifier et supprimer la note d'Alice (attendu : 403 trois fois)"
 Appel Get "/notes/$id" $null $tb

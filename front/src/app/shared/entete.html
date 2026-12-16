@@ -1,0 +1,41 @@
+<header class="entete">
+  <div class="interieur">
+    <a routerLink="/carnet" class="marque">Compendium</a>
+
+    <nav class="menu" aria-label="Navigation principale">
+      @for (l of liens; track l.chemin) {
+        @if (l.pret) {
+          <a [routerLink]="l.chemin" routerLinkActive="actif" class="lien">{{ l.texte }}</a>
+        } @else {
+          <span class="lien bientot" aria-disabled="true" title="Bientôt disponible">{{ l.texte }}</span>
+        }
+      }
+    </nav>
+
+    @if (nouvelle.pret) {
+      <a [routerLink]="nouvelle.chemin" class="nouvelle">{{ nouvelle.texte }}</a>
+    } @else {
+      <span class="nouvelle bientot" aria-disabled="true" title="Bientôt disponible">{{ nouvelle.texte }}</span>
+    }
+
+    <app-bouton-daltonien [clair]="true" />
+
+    <span class="profil">
+      <span class="avatar" aria-hidden="true">{{ initiale() }}</span>
+      <span class="pseudo">{{ auth.utilisateur()?.pseudo }}</span>
+    </span>
+    <button type="button" class="lien-bouton sortie" (click)="auth.deconnexion()">Se déconnecter</button>
+  </div>
+</header>
+
+<!-- Menu du bas, visible seulement sur mobile -->
+<nav class="bas" aria-label="Navigation mobile">
+  @for (l of liens; track l.chemin) {
+    @if (l.pret) {
+      <a [routerLink]="l.chemin" routerLinkActive="actif">{{ l.texte === 'Mon carnet' ? 'Carnet' : l.texte }}</a>
+    } @else {
+      <span class="bientot" aria-disabled="true">{{ l.texte }}</span>
+    }
+  }
+  <span class="plus bientot" aria-disabled="true" aria-label="Nouvelle note (bientôt disponible)">+</span>
+</nav>

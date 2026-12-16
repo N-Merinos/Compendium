@@ -1,12 +1,102 @@
-<header class="entete">
-  <span class="marque">Compendium<span>, le savoir partagé</span></span>
-  <div class="actions">
-    <app-bouton-daltonien />
-    <button type="button" class="lien-bouton quitter" (click)="auth.deconnexion()">Se déconnecter</button>
-  </div>
-</header>
+<app-entete />
 
-<main>
-  <h1>Bienvenue, {{ auth.utilisateur()?.pseudo }}</h1>
-  <p>Vous êtes connecté. Le carnet et vos notes arrivent à la prochaine étape.</p>
+<main class="contenu">
+  <aside class="lateral">
+    <section>
+      <h2>Mes tags</h2>
+      @if (tags().length === 0) {
+        <p class="vide">Aucun tag pour l'instant.</p>
+      } @else {
+        <ul class="tags">
+          @for (t of tags(); track t.libelle) {
+            <li>
+              <button type="button" class="lk lien-bouton" [class.choisi]="tag() === t.libelle"
+                      [attr.aria-pressed]="tag() === t.libelle" (click)="choisirTag(t.libelle)">
+                {{ tag() === t.libelle ? '› ' : '' }}{{ t.libelle }}
+              </button>
+              <span class="compte">{{ t.nbNotes }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="groupes">
+      <h2>Mes groupes</h2>
+      @if (groupes().length === 0) {
+        <p class="vide">Vous ne faites partie d'aucun groupe.</p>
+      } @else {
+        <ul class="liste-groupes">
+          @for (g of groupes(); track g.id) {
+            <li>{{ g.nom }}</li>
+          }
+        </ul>
+      }
+    </section>
+  </aside>
+
+  <section class="principal">
+    <div>
+      <h1>Mon carnet</h1>
+      <p class="sous-titre">Retrouvez une information par l'un de vos mots-clés.</p>
+    </div>
+
+    <form class="recherche" (submit)="$event.preventDefault()">
+      <label for="q" class="sr-only">Rechercher</label>
+      <input id="q" type="search" placeholder="Rechercher un mot-clé, un tag, un titre…"
+             [value]="q()" (input)="q.set(valeur($event))">
+      <label for="g" class="sr-only">Filtrer par groupe</label>
+      <select id="g" [value]="groupe()" (change)="groupe.set(valeur($event))">
+        <option value="">Toutes mes notes</option>
+        <option value="prive">Privées</option>
+        @for (g of groupes(); track g.id) {
+          <option [value]="g.id">{{ g.nom }}</option>
+        }
+      </select>
+    </form>
+
+    @if (filtreActif()) {
+      <p class="filtres" role="status">
+        Filtres actifs
+        @if (tag() !== null) { : tag « {{ tag() }} » }
+        <button type="button" class="lk lien-bouton" (click)="reinitialiser()">Tout afficher</button>
+      </p>
+    }
+
+    @if (erreur()) {
+      <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreur() }}</p>
+    }
+
+    <div class="notes" aria-live="polite" [attr.aria-busy]="chargement()">
+      @if (!chargement() && !erreur() && notes().length === 0) {
+        <p class="vide-grand">
+          @if (filtreActif()) {
+            Aucune note ne correspond à ces filtres.
+          } @else {
+            Votre carnet est vide. La création de notes arrive à la prochaine étape.
+          }
+        </p>
+      }
+
+      @for (n of notes(); track n.id) {
+        <article class="note">
+          <h3>{{ n.titre }}</h3>
+          <p class="extrait">{{ extrait(n) }}</p>
+          @if (n.tags.length > 0) {
+            <div class="puces">
+              @for (tg of n.tags; track tg) {
+                <span class="puce">{{ tg }}</span>
+              }
+            </div>
+          }
+          <div class="meta">
+            <span>Source : {{ source(n) }}</span>
+            <span>{{ lieu(n) }}</span>
+            <span class="signature">{{ signature(n) }}</span>
+            <span>{{ date(n) }}</span>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
 </main>

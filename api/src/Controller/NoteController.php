@@ -42,6 +42,7 @@ class NoteController extends AbstractController
             $utilisateur,
             $requete->query->get('tag'),
             $requete->query->get('q'),
+            $requete->query->get('groupe'),
         );
 
         return $this->json(array_map(fn (Note $n) => $this->presentateur->presenter($n, $utilisateur), $resultat));

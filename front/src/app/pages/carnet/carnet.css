@@ -1,34 +1,193 @@
-.entete {
+.contenu {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 32px 24px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 24px;
-  background: var(--entete);
-  color: #FBF5E4;
-  border-bottom: 3px double var(--or);
+  gap: 32px;
 }
-.marque {
+
+.lateral {
+  flex: 0 0 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+h2 {
+  font-size: 20px;
+  margin: 0 0 10px;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tags li {
+  display: flex;
+  justify-content: space-between;
+}
+.compte {
+  color: var(--discret);
+}
+/* Le tag choisi se repère au « › » et au gras, pas seulement à la couleur. */
+.choisi {
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+}
+.vide {
+  margin: 0;
+  color: var(--discret);
+  font-size: 14px;
+}
+
+.principal {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+h1 {
+  font-size: 36px;
+  margin: 0 0 4px;
+}
+.sous-titre {
+  margin: 0;
+  color: var(--discret);
+}
+
+.recherche {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.recherche input {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #B9A982;
+  border-radius: 6px;
+  font: inherit;
+  background: var(--carte);
+}
+.recherche select {
+  padding: 12px 14px;
+  border: 1px solid #B9A982;
+  border-radius: 6px;
+  font: inherit;
+  background: var(--carte);
+}
+
+.filtres {
+  margin: 0;
+  color: var(--discret);
+}
+
+.erreur {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--erreur);
+  border-radius: 6px;
+  color: var(--erreur);
+  background: #FBEDE9;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vide-grand {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--discret);
+  border: 1px dashed var(--trait);
+  border-radius: 8px;
+}
+.note {
+  background: var(--carte);
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.note h3 {
+  margin: 0;
   font-family: Newsreader, Georgia, serif;
   font-size: 22px;
   font-weight: 600;
 }
-.marque span {
-  font-weight: 400;
-  color: var(--or-clair);
+.extrait {
+  margin: 0;
+  color: #40362A;
 }
-.actions {
+.puces {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
-  gap: 16px;
 }
-.quitter {
-  color: #FBF5E4;
-  text-decoration: underline;
+.puce {
+  background: #E6D6B0;
+  color: var(--bordeaux);
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
 }
-main {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 40px 24px;
+.meta {
+  color: var(--discret);
+  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+/* Mobile : les tags passent en bandeau, les cartes se réduisent à l'essentiel, de la place est laissée au menu du bas. */
+@media (max-width: 760px) {
+  .contenu {
+    padding: 16px 16px 96px;
+    gap: 16px;
+  }
+  .lateral {
+    flex: 1 1 100%;
+    order: 2;
+  }
+  .principal {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .groupes {
+    display: none;
+  }
+  .tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .tags li {
+    gap: 6px;
+  }
+  h1 {
+    font-size: 28px;
+  }
+  .extrait,
+  .puces,
+  .signature {
+    display: none;
+  }
+  .note {
+    padding: 14px 16px;
+    gap: 4px;
+  }
+  .note h3 {
+    font-size: 19px;
+    line-height: 1.25;
+  }
 }

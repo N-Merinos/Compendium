@@ -17,13 +17,17 @@ class NoteRepository extends ServiceEntityRepository
 
     /**
      * Notes écrites par l'utilisateur, de la plus récemment modifiée à la plus ancienne.
-     * Filtres facultatifs : un tag exact, et un mot recherché dans le titre ou le contenu.
+     * Filtres facultatifs :
+     *  - $tag : un tag exact ;
+     *  - $mot : un mot cherché dans le titre, le contenu ou les tags ;
+     *  - $groupe : « prive » (notes personnelles) ou l'identifiant d'un groupe.
      *
      * @return Note[]
      */
-    public function rechercher(Utilisateur $auteur, ?string $tag = null, ?string $mot = null): array
+    public function rechercher(Utilisateur $auteur, ?string $tag = null, ?string $mot = null, ?string $groupe = null): array
     {
         $qb = $this->createQueryBuilder('n')
+            ->distinct()
             ->andWhere('n.auteur = :auteur')
             ->setParameter('auteur', $auteur)
             ->orderBy('n.dateModification', 'DESC');
@@ -34,10 +38,18 @@ class NoteRepository extends ServiceEntityRepository
                 ->setParameter('tag', mb_strtolower(trim($tag)));
         }
 
-        if ($mot !== null && $mot !== '') {
-            $motif = '%' . addcslashes(trim($mot), '%_\\') . '%';
-            $qb->andWhere('n.titre LIKE :mot OR n.contenu LIKE :mot')
+        if ($mot !== null && trim($mot) !== '') {
+            $motif = '%' . addcslashes(mb_strtolower(trim($mot)), '%_\\') . '%';
+            $qb->leftJoin('n.tags', 'tm')
+                ->andWhere('LOWER(n.titre) LIKE :mot OR LOWER(n.contenu) LIKE :mot OR tm.libelle LIKE :mot')
                 ->setParameter('mot', $motif);
+        }
+
+        if ($groupe === 'prive') {
+            $qb->andWhere('n.groupe IS NULL');
+        } elseif ($groupe !== null && ctype_digit($groupe)) {
+            $qb->andWhere('IDENTITY(n.groupe) = :groupe')
+                ->setParameter('groupe', (int) $groupe);
         }
 
         return $qb->getQuery()->getResult();
