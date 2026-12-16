@@ -80,7 +80,7 @@
 
       @for (n of notes(); track n.id) {
         <article class="note">
-          <h3>{{ n.titre }}</h3>
+          <h3><a [routerLink]="['/notes', n.id]" class="lk">{{ n.titre }}</a></h3>
           <p class="extrait">{{ extrait(n) }}</p>
           @if (n.tags.length > 0) {
             <div class="puces">

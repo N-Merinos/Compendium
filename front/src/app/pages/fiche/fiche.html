@@ -1,0 +1,104 @@
+<app-entete />
+
+<main class="contenu">
+  <p class="fil">
+    <a routerLink="/carnet" class="lk">Mon carnet</a> › {{ note()?.titre ?? 'Note' }}
+  </p>
+
+  @if (chargement()) {
+    <p class="etat" role="status">Chargement de la note…</p>
+  }
+
+  @if (erreur()) {
+    <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreur() }}</p>
+    <p><a routerLink="/carnet" class="lk">Retour au carnet</a></p>
+  }
+
+  @if (note(); as n) {
+    <div class="colonnes">
+      <article class="fiche">
+        <h1>{{ n.titre }}</h1>
+        <p class="meta">
+          {{ signatureCourte(n) }} · ajoutée le {{ date(n.dateCreation) }}
+          @if (modifieeUnAutreJour(n)) { · modifiée le {{ date(n.dateModification) }} }
+        </p>
+
+        <p class="avertissement">
+          Pensez à vérifier les sources : cette note reflète ce que son auteur a retenu, pas une vérité garantie.
+        </p>
+
+        @for (p of paragraphes(); track $index) {
+          <p class="texte">{{ p }}</p>
+        }
+
+        <h2>Pour aller plus loin</h2>
+        <ul class="sources">
+          @for (s of n.sources; track s.id) {
+            <li>
+              Source d'origine :
+              <a class="lk" [href]="s.url" target="_blank" rel="noopener noreferrer">{{ adresse(s.url) }}<span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>
+            </li>
+          }
+        </ul>
+
+        <div class="actions">
+          @if (n.estMienne) {
+            <span class="bouton bientot" aria-disabled="true" title="Bientôt disponible">Modifier</span>
+          }
+          <span class="bouton bientot" aria-disabled="true" title="Bientôt disponible">Partager dans un groupe</span>
+          @if (peutSupprimer() && !confirmation()) {
+            <button type="button" class="bouton danger" (click)="confirmation.set(true)">Supprimer</button>
+          }
+        </div>
+
+        @if (confirmation()) {
+          <div class="confirmation" role="group" aria-label="Confirmer la suppression">
+            <p><strong>Supprimer définitivement cette note ?</strong> Cette action est irréversible.</p>
+            <div class="actions">
+              <button type="button" class="btn-principal" [disabled]="suppressionEnCours()" (click)="supprimer()">
+                {{ suppressionEnCours() ? 'Suppression…' : 'Oui, supprimer' }}
+              </button>
+              <button type="button" class="bouton" [disabled]="suppressionEnCours()" (click)="confirmation.set(false)">Annuler</button>
+            </div>
+            @if (erreurSuppression()) {
+              <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreurSuppression() }}</p>
+            }
+          </div>
+        }
+      </article>
+
+      <aside class="infos">
+        <h2>Informations</h2>
+        <dl>
+          <dt>{{ n.sources.length > 1 ? 'Sources' : 'Source' }}</dt>
+          <dd>
+            @for (s of n.sources; track s.id) {
+              <a class="lk" [href]="s.url" target="_blank" rel="noopener noreferrer">{{ nomSource(s.url) }}<span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>
+              @if (!$last) { <br> }
+            }
+          </dd>
+
+          @if (n.estMienne) {
+            <dt>Tags</dt>
+            <dd class="puces">
+              @for (t of n.tags; track t) {
+                <span class="puce">{{ t }}</span>
+              } @empty {
+                <span>Aucun</span>
+              }
+            </dd>
+          }
+
+          <dt>Groupe</dt>
+          <dd>{{ groupe()?.nom ?? (n.groupeId === null ? 'Note privée' : 'Groupe inconnu') }}</dd>
+
+          <dt>Signature</dt>
+          <dd>{{ signatureDetail(n) }}</dd>
+
+          <dt>Votre rôle</dt>
+          <dd>{{ role() }}</dd>
+        </dl>
+      </aside>
+    </div>
+  }
+</main>

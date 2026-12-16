@@ -23,6 +23,14 @@ export class NotesService {
     return this.http.get<Note[]>(`${API_URL}/notes`, { params });
   }
 
+  lire(id: number): Observable<Note> {
+    return this.http.get<Note>(`${API_URL}/notes/${id}`);
+  }
+
+  supprimer(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/notes/${id}`);
+  }
+
   tags(): Observable<TagCompte[]> {
     return this.http.get<TagCompte[]>(`${API_URL}/tags`);
   }

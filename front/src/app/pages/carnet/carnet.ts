@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { GroupeResume } from '../../groupes/modeles';
 import { GroupesService } from '../../groupes/groupes.service';
@@ -10,7 +11,7 @@ import { Entete } from '../../shared/entete';
 /** Carnet : les notes de l'utilisateur, avec recherche et filtres par tag et par groupe. */
 @Component({
   selector: 'app-carnet',
-  imports: [Entete],
+  imports: [Entete, RouterLink],
   templateUrl: './carnet.html',
   styleUrl: './carnet.css',
 })
