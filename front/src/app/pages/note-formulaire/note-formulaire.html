@@ -1,0 +1,132 @@
+<app-entete />
+
+<main class="contenu">
+  <h1>{{ idNote() === null ? 'Nouvelle note' : 'Modifier la note' }}</h1>
+  <p class="sous-titre">Notez l'information et gardez le lien de la source pour la retrouver et la vérifier.</p>
+
+  @if (chargement()) {
+    <p role="status" class="etat">Chargement de la note…</p>
+  }
+
+  @if (erreurChargement()) {
+    <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreurChargement() }}</p>
+    <p><a routerLink="/carnet" class="lk">Retour au carnet</a></p>
+  } @else if (!chargement()) {
+    <form class="formulaire" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+
+      @if (tentative() && formulaire.invalid) {
+        <p class="erreur" role="alert">
+          <strong>Erreur :</strong> certains champs sont à corriger. Chaque problème est indiqué sous le champ concerné.
+        </p>
+      }
+
+      <div class="champ">
+        <label for="titre">Titre</label>
+        <input id="titre" type="text" formControlName="titre" autocomplete="off"
+               [attr.aria-invalid]="afficher(formulaire.controls.titre) ? 'true' : null"
+               [attr.aria-describedby]="afficher(formulaire.controls.titre) ? 'titre-err' : null">
+        @if (afficher(formulaire.controls.titre)) {
+          <p id="titre-err" class="champ-erreur"><strong>Erreur :</strong> {{ messageTitre() }}</p>
+        }
+      </div>
+
+      <div class="champ">
+        <label for="contenu">Contenu</label>
+        <textarea id="contenu" rows="8" formControlName="contenu"
+                  [attr.aria-invalid]="afficher(formulaire.controls.contenu) ? 'true' : null"
+                  [attr.aria-describedby]="'contenu-aide' + (afficher(formulaire.controls.contenu) ? ' contenu-err' : '')"></textarea>
+        <p id="contenu-aide" class="aide">Séparez les paragraphes par une ligne vide.</p>
+        @if (afficher(formulaire.controls.contenu)) {
+          <p id="contenu-err" class="champ-erreur"><strong>Erreur :</strong> Le contenu est obligatoire.</p>
+        }
+      </div>
+
+      <fieldset class="champ sources">
+        <legend>{{ sources.length > 1 ? 'Liens des sources' : 'Lien de la source' }}</legend>
+        @for (s of sources.controls; track s; let i = $index) {
+          <div class="ligne-source">
+            <label [for]="'src' + i" class="sr-only">Source {{ i + 1 }}</label>
+            <input [id]="'src' + i" type="text" inputmode="url" autocomplete="off" placeholder="https://" [formControl]="s"
+                   [attr.aria-invalid]="afficher(s) ? 'true' : null"
+                   [attr.aria-describedby]="afficher(s) ? 'src-err' + i : null">
+            @if (sources.length > 1) {
+              <button type="button" class="petit" (click)="retirerSource(i)">
+                Retirer<span class="sr-only"> la source {{ i + 1 }}</span>
+              </button>
+            }
+          </div>
+          @if (afficher(s)) {
+            <p [id]="'src-err' + i" class="champ-erreur"><strong>Erreur :</strong> {{ messageSource(s) }}</p>
+          }
+        }
+        @if (sources.length < 20) {
+          <button type="button" class="lk lien-bouton ajout" (click)="ajouterSource()">+ Ajouter une autre source</button>
+        }
+      </fieldset>
+
+      <div class="champ">
+        <label for="tag">Tags personnels</label>
+        <div class="tags-champ">
+          @for (t of tags(); track t) {
+            <span class="puce">
+              {{ t }}
+              <button type="button" class="retirer" (click)="retirerTag(t)" [attr.aria-label]="'Retirer le tag ' + t">✕</button>
+            </span>
+          }
+          <input id="tag" type="text" [formControl]="saisieTag" placeholder="Ajouter un tag" autocomplete="off"
+                 aria-describedby="tag-aide" (keydown)="toucheTag($event)" (blur)="ajouterTags()">
+        </div>
+        <p id="tag-aide" class="aide">
+          Validez avec Entrée ou une virgule. Vos tags restent personnels : les autres membres d'un groupe ne les voient pas.
+        </p>
+        @if (erreurTag()) {
+          <p class="champ-erreur" role="alert"><strong>Erreur :</strong> {{ erreurTag() }}</p>
+        }
+      </div>
+
+      <div class="deux">
+        <div class="champ">
+          <label for="groupe">Partager dans un groupe</label>
+          <select id="groupe" (change)="groupe.set(valeur($event))" aria-describedby="groupe-aide">
+            <option value="" [selected]="groupe() === ''">Aucun (note privée)</option>
+            @for (g of groupesProposes(); track g.id) {
+              <option [value]="g.id" [selected]="groupe() === '' + g.id">{{ g.nom }}</option>
+            }
+          </select>
+          <p id="groupe-aide" class="aide">Les groupes où vous êtes simple lecteur ne sont pas proposés.</p>
+        </div>
+
+        <fieldset class="champ signature">
+          <legend>Signature</legend>
+          <label class="radio">
+            <input type="radio" name="signature" [checked]="signature() === 'pseudo'" (change)="signature.set('pseudo')">
+            Pseudo ({{ auth.utilisateur()?.pseudo }})
+          </label>
+          <label class="radio">
+            <input type="radio" name="signature" [checked]="signature() === 'nom'" [disabled]="!aUnNom()" (change)="signature.set('nom')">
+            Nom @if (aUnNom()) { ({{ auth.utilisateur()?.nom }}) } @else { (non renseigné) }
+          </label>
+          <label class="radio">
+            <input type="radio" name="signature" [checked]="signature() === 'anonyme'" (change)="signature.set('anonyme')">
+            Anonyme
+          </label>
+        </fieldset>
+      </div>
+
+      @if (erreursServeur().length > 0) {
+        <div class="erreur" role="alert">
+          @for (m of erreursServeur(); track m) {
+            <p><strong>Erreur :</strong> {{ m }}</p>
+          }
+        </div>
+      }
+
+      <div class="boutons">
+        <a [routerLink]="idNote() === null ? '/carnet' : ['/notes', idNote()]" class="annuler">Annuler</a>
+        <button type="submit" class="btn-principal" [disabled]="envoi()">
+          {{ envoi() ? 'Enregistrement…' : 'Enregistrer la note' }}
+        </button>
+      </div>
+    </form>
+  }
+</main>

@@ -25,7 +25,7 @@ export class Entete {
     { texte: 'Groupes', chemin: '/groupes', pret: false },
     { texte: 'Préférences', chemin: '/preferences', pret: false },
   ];
-  protected nouvelle: LienMenu = { texte: '+ Nouvelle note', chemin: '/notes/nouvelle', pret: false };
+  protected nouvelle: LienMenu = { texte: '+ Nouvelle note', chemin: '/notes/nouvelle', pret: true };
 
   protected initiale = computed(() => (this.auth.utilisateur()?.pseudo ?? '?').charAt(0).toUpperCase());
 }

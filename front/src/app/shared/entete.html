@@ -37,5 +37,9 @@
       <span class="bientot" aria-disabled="true">{{ l.texte }}</span>
     }
   }
-  <span class="plus bientot" aria-disabled="true" aria-label="Nouvelle note (bientôt disponible)">+</span>
+  @if (nouvelle.pret) {
+    <a class="plus" [routerLink]="nouvelle.chemin" aria-label="Nouvelle note">+</a>
+  } @else {
+    <span class="plus bientot" aria-disabled="true" aria-label="Nouvelle note (bientôt disponible)">+</span>
+  }
 </nav>

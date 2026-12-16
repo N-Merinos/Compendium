@@ -43,7 +43,7 @@
 
         <div class="actions">
           @if (n.estMienne) {
-            <span class="bouton bientot" aria-disabled="true" title="Bientôt disponible">Modifier</span>
+            <a class="bouton" [routerLink]="['/notes', n.id, 'modifier']">Modifier</a>
           }
           <span class="bouton bientot" aria-disabled="true" title="Bientôt disponible">Partager dans un groupe</span>
           @if (peutSupprimer() && !confirmation()) {

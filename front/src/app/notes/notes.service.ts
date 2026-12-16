@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL } from '../config';
-import { CriteresRecherche, Note, TagCompte } from './modeles';
+import { CorpsNote, CriteresRecherche, Note, TagCompte } from './modeles';
 
 @Injectable({ providedIn: 'root' })
 export class NotesService {
@@ -25,6 +25,14 @@ export class NotesService {
 
   lire(id: number): Observable<Note> {
     return this.http.get<Note>(`${API_URL}/notes/${id}`);
+  }
+
+  creer(corps: CorpsNote): Observable<Note> {
+    return this.http.post<Note>(`${API_URL}/notes`, corps);
+  }
+
+  modifier(id: number, corps: CorpsNote): Observable<Note> {
+    return this.http.put<Note>(`${API_URL}/notes/${id}`, corps);
   }
 
   supprimer(id: number): Observable<void> {

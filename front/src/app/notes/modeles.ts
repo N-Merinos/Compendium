@@ -33,3 +33,15 @@ export interface CriteresRecherche {
   /** '' = toutes les notes, 'prive' = notes personnelles, ou l'identifiant d'un groupe. */
   groupe: string;
 }
+
+export type ModeSignature = 'nom' | 'pseudo' | 'anonyme';
+
+/** Contenu envoyé à l'API pour créer ou modifier une note. */
+export interface CorpsNote {
+  titre: string;
+  contenu: string;
+  sources: string[];
+  tags: string[];
+  modeSignature: ModeSignature;
+  groupeId: number | null;
+}

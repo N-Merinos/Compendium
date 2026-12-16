@@ -99,6 +99,9 @@ h2 {
   font-weight: 500;
   cursor: pointer;
   min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .bouton.danger {
   border-color: var(--erreur);
