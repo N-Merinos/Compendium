@@ -1,0 +1,177 @@
+<app-entete />
+
+<main class="contenu">
+  <p class="fil"><a routerLink="/groupes" class="lk">Mes groupes</a> › {{ groupe()?.nom ?? 'Groupe' }}</p>
+
+  @if (chargement()) {
+    <p role="status" class="etat">Chargement du groupe…</p>
+  }
+  @if (erreur()) {
+    <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreur() }}</p>
+    <p><a routerLink="/groupes" class="lk">Retour aux groupes</a></p>
+  }
+
+  @if (groupe(); as g) {
+    <div class="entete-groupe">
+      <div>
+        <p class="role-ligne">Groupe privé · vous êtes {{ libelle[g.role].toLowerCase() }}</p>
+        <h1>{{ g.nom }}</h1>
+        @if (g.sujet) {
+          <p class="sujet">{{ g.sujet }}</p>
+        }
+      </div>
+      <div class="actions">
+        @if (estProprietaire()) {
+          <button type="button" class="bouton" (click)="invitationOuverte.set(!invitationOuverte())" [attr.aria-expanded]="invitationOuverte()">
+            Inviter un membre
+          </button>
+          @if (!confirmationSuppression()) {
+            <button type="button" class="bouton danger" (click)="confirmationSuppression.set(true)">Supprimer le groupe</button>
+          }
+        } @else if (!confirmationQuitter()) {
+          <button type="button" class="bouton danger" (click)="confirmationQuitter.set(true)">Quitter le groupe</button>
+        }
+      </div>
+    </div>
+
+    @if (info()) {
+      <p class="info" role="status">{{ info() }}</p>
+    }
+    @if (erreursAction().length > 0) {
+      <div class="erreur" role="alert">
+        @for (m of erreursAction(); track m) {
+          <p><strong>Erreur :</strong> {{ m }}</p>
+        }
+      </div>
+    }
+
+    @if (confirmationSuppression()) {
+      <div class="confirmation" role="group" aria-label="Confirmer la suppression du groupe">
+        <p><strong>Supprimer définitivement ce groupe ?</strong> Les notes qui y sont partagées redeviennent personnelles pour leurs auteurs.</p>
+        <div class="actions">
+          <button type="button" class="btn-principal" [disabled]="enCours()" (click)="supprimer()">Oui, supprimer le groupe</button>
+          <button type="button" class="bouton" [disabled]="enCours()" (click)="confirmationSuppression.set(false)">Annuler</button>
+        </div>
+      </div>
+    }
+    @if (confirmationQuitter()) {
+      <div class="confirmation" role="group" aria-label="Confirmer votre départ du groupe">
+        <p><strong>Quitter ce groupe ?</strong> Les notes que vous y avez partagées redeviennent personnelles : vous les retrouvez dans votre carnet.</p>
+        <div class="actions">
+          <button type="button" class="btn-principal" [disabled]="enCours()" (click)="quitter()">Oui, quitter le groupe</button>
+          <button type="button" class="bouton" [disabled]="enCours()" (click)="confirmationQuitter.set(false)">Annuler</button>
+        </div>
+      </div>
+    }
+
+    @if (estProprietaire() && invitationOuverte()) {
+      <form class="invitation" (submit)="$event.preventDefault(); inviter()" novalidate>
+        <h2>Inviter un membre</h2>
+        <div class="ligne">
+          <div class="champ">
+            <label for="pseudo">Pseudo de la personne</label>
+            <input id="pseudo" type="text" [formControl]="pseudo" autocomplete="off"
+                   [attr.aria-invalid]="tentativeInvitation() && pseudo.invalid ? 'true' : null"
+                   [attr.aria-describedby]="tentativeInvitation() && pseudo.invalid ? 'pseudo-err' : null">
+            @if (tentativeInvitation() && pseudo.invalid) {
+              <p id="pseudo-err" class="champ-erreur"><strong>Erreur :</strong> Indiquez le pseudo de la personne à inviter.</p>
+            }
+          </div>
+          <div class="champ">
+            <label for="role-invite">Rôle</label>
+            <select id="role-invite" (change)="roleInvite.set($any(valeur($event)))">
+              <option value="membre" [selected]="roleInvite() === 'membre'">Membre (ajoute ses notes)</option>
+              <option value="lecteur" [selected]="roleInvite() === 'lecteur'">Lecteur (consulte seulement)</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn-principal" [disabled]="enCours()">Ajouter au groupe</button>
+          <button type="button" class="bouton" (click)="invitationOuverte.set(false)">Annuler</button>
+        </div>
+      </form>
+    }
+
+    <div class="colonnes">
+      <section class="notes">
+        <h2>Notes du groupe</h2>
+        @for (n of notes(); track n.id) {
+          <article class="note">
+            <h3><a class="lk" [routerLink]="['/notes', n.id]">{{ n.titre }}</a></h3>
+            <span class="meta">{{ signature(n) }} · {{ date(n.dateModification) }}</span>
+          </article>
+        } @empty {
+          <p class="vide">Aucune note n'est partagée dans ce groupe pour l'instant.</p>
+        }
+      </section>
+
+      <aside class="membres">
+        <h2>Membres et rôles</h2>
+        <ul>
+          @for (m of g.membres; track m.id) {
+            <li>
+              <span class="nom">{{ m.pseudo }}@if (m.id === moi()) { (vous) }</span>
+              @if (estProprietaire() && m.role !== 'proprietaire' && m.id !== moi()) {
+                <span class="gestion">
+                  <label [for]="'role-' + m.id" class="sr-only">Rôle de {{ m.pseudo }}</label>
+                  <select [id]="'role-' + m.id" (change)="changerRole(m, $event)">
+                    <option value="membre" [selected]="m.role === 'membre'">Membre</option>
+                    <option value="lecteur" [selected]="m.role === 'lecteur'">Lecteur</option>
+                  </select>
+                  <button type="button" class="bouton petit danger" (click)="ouvrirExclusion(m)">
+                    Exclure<span class="sr-only"> {{ m.pseudo }}</span>
+                  </button>
+                </span>
+              } @else {
+                <span class="pastille">{{ libelle[m.role] }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <p class="legende">
+          Lecteur : consulte. Membre : ajoute ses notes. Propriétaire : gère le groupe, les membres et les exclusions.
+        </p>
+
+        @if (cible(); as c) {
+          <div class="exclusion" role="group" [attr.aria-label]="'Exclure ' + c.pseudo">
+            <h3>Exclure {{ c.pseudo }}</h3>
+            <p class="aide">
+              Le motif est obligatoire. {{ c.pseudo }} le verra et retrouvera ses notes dans son carnet personnel.
+              Le motif et les preuves sont conservés dans le journal d'activité.
+            </p>
+
+            <label for="motif">Motif de l'exclusion</label>
+            <textarea id="motif" rows="4" [formControl]="motif"
+                      [attr.aria-invalid]="erreurMotif() ? 'true' : null"
+                      [attr.aria-describedby]="erreurMotif() ? 'motif-err' : null"></textarea>
+            @if (erreurMotif()) {
+              <p id="motif-err" class="champ-erreur"><strong>Erreur :</strong> {{ erreurMotif() }}</p>
+            }
+
+            <fieldset>
+              <legend>Notes qui justifient ce motif (facultatif)</legend>
+              @if (chargementPreuves()) {
+                <p class="aide" role="status">Chargement des notes…</p>
+              }
+              @for (n of notesMembre(); track n.id) {
+                <label class="case">
+                  <input type="checkbox" [checked]="preuves().includes(n.id)" (change)="basculerPreuve(n.id, $any($event.target).checked)">
+                  {{ n.titre }}
+                </label>
+              } @empty {
+                @if (!chargementPreuves()) {
+                  <p class="aide">Ce membre n'a aucune note signée dans ce groupe. Les notes anonymes ne peuvent pas servir de preuve.</p>
+                }
+              }
+            </fieldset>
+
+            <div class="actions">
+              <button type="button" class="btn-principal" [disabled]="enCours()" (click)="exclure()">Exclure ce membre</button>
+              <button type="button" class="bouton" [disabled]="enCours()" (click)="cible.set(null)">Annuler</button>
+            </div>
+          </div>
+        }
+      </aside>
+    </div>
+  }
+</main>

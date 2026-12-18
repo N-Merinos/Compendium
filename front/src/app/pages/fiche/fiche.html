@@ -90,7 +90,13 @@
           }
 
           <dt>Groupe</dt>
-          <dd>{{ groupe()?.nom ?? (n.groupeId === null ? 'Note privée' : 'Groupe inconnu') }}</dd>
+          <dd>
+            @if (groupe(); as g) {
+              <a class="lk" [routerLink]="['/groupes', g.id]">{{ g.nom }}</a>
+            } @else {
+              {{ n.groupeId === null ? 'Note privée' : 'Groupe inconnu' }}
+            }
+          </dd>
 
           <dt>Signature</dt>
           <dd>{{ signatureDetail(n) }}</dd>

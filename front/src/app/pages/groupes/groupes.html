@@ -1,0 +1,67 @@
+<app-entete />
+
+<main class="contenu">
+  <div class="titre">
+    <div>
+      <h1>Mes groupes</h1>
+      <p class="sous-titre">Partagez vos recherches avec d'autres personnes, selon des droits précis.</p>
+    </div>
+    @if (!creation()) {
+      <button type="button" class="btn-principal" (click)="ouvrirCreation()">Créer un groupe</button>
+    }
+  </div>
+
+  @if (creation()) {
+    <form class="creation" [formGroup]="formulaire" (ngSubmit)="creer()" novalidate>
+      <h2>Nouveau groupe</h2>
+      <div class="champ">
+        <label for="nom">Nom du groupe</label>
+        <input id="nom" type="text" formControlName="nom" autocomplete="off"
+               [attr.aria-invalid]="erreurNom() ? 'true' : null"
+               [attr.aria-describedby]="erreurNom() ? 'nom-err' : null">
+        @if (erreurNom()) {
+          <p id="nom-err" class="champ-erreur"><strong>Erreur :</strong> {{ erreurNom() }}</p>
+        }
+      </div>
+      <div class="champ">
+        <label for="sujet">Sujet (facultatif)</label>
+        <input id="sujet" type="text" formControlName="sujet" autocomplete="off">
+      </div>
+      @if (erreursServeur().length > 0) {
+        <div class="erreur" role="alert">
+          @for (m of erreursServeur(); track m) {
+            <p><strong>Erreur :</strong> {{ m }}</p>
+          }
+        </div>
+      }
+      <div class="boutons">
+        <button type="button" class="annuler lien-bouton" (click)="creation.set(false)">Annuler</button>
+        <button type="submit" class="btn-principal" [disabled]="envoi()">{{ envoi() ? 'Création…' : 'Créer le groupe' }}</button>
+      </div>
+    </form>
+  }
+
+  @if (erreur()) {
+    <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreur() }}</p>
+  }
+  @if (chargement()) {
+    <p role="status" class="vide">Chargement des groupes…</p>
+  } @else if (!erreur() && groupes().length === 0) {
+    <p class="vide-grand">Vous ne faites partie d'aucun groupe. Créez le vôtre pour commencer.</p>
+  }
+
+  <ul class="liste">
+    @for (g of groupes(); track g.id) {
+      <li class="carte">
+        <div class="infos">
+          <h3><a class="lk" [routerLink]="['/groupes', g.id]">{{ g.nom }}</a></h3>
+          @if (g.sujet) {
+            <p class="sujet">{{ g.sujet }}</p>
+          }
+          <p class="meta">{{ g.nbMembres }} {{ g.nbMembres > 1 ? 'membres' : 'membre' }}</p>
+        </div>
+        <span class="role">{{ libelle[g.role] }}</span>
+      </li>
+    }
+  </ul>
+</main>

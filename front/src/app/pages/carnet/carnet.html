@@ -28,7 +28,7 @@
       } @else {
         <ul class="liste-groupes">
           @for (g of groupes(); track g.id) {
-            <li>{{ g.nom }}</li>
+            <li><a class="lk" [routerLink]="['/groupes', g.id]">{{ g.nom }}</a></li>
           }
         </ul>
       }

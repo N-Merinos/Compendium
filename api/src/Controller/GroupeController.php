@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Dto\ExclusionDto;
 use App\Dto\GroupeDto;
 use App\Dto\MembreDto;
 use App\Dto\RoleDto;
@@ -9,6 +10,7 @@ use App\Entity\Appartenance;
 use App\Entity\Groupe;
 use App\Entity\Note;
 use App\Entity\Utilisateur;
+use App\Enum\ModeSignature;
 use App\Enum\RoleGroupe;
 use App\Repository\AppartenanceRepository;
 use App\Security\GroupeVoter;
@@ -149,22 +151,25 @@ class GroupeController extends AbstractController
     }
 
     /**
-     * Retire un membre (propriétaire) ou permet à un membre de quitter le groupe.
-     * Les notes que cette personne avait partagées redeviennent personnelles.
+     * Permet à un membre de quitter le groupe. Les notes qu'il y avait partagées redeviennent personnelles.
+     * Pour retirer quelqu'un d'autre, le propriétaire doit passer par l'exclusion, qui exige un motif.
      */
     #[Route('/{id<\d+>}/membres/{idUtilisateur<\d+>}', name: 'api_groupes_retrait_membre', methods: ['DELETE'])]
-    public function retirerMembre(
+    public function quitter(
         Groupe $groupe,
         #[MapEntity(id: 'idUtilisateur')] Utilisateur $cible,
         #[CurrentUser] Utilisateur $acteur,
     ): JsonResponse {
-        if ($acteur !== $cible) {
-            $this->denyAccessUnlessGranted(GroupeVoter::GERER, $groupe);
+        if ($acteur->getId() !== $cible->getId()) {
+            return $this->json(
+                ['erreur' => "Pour retirer un membre, utilisez l'exclusion : un motif est obligatoire."],
+                Response::HTTP_FORBIDDEN,
+            );
         }
 
         $adhesion = $this->adhesions->trouver($cible, $groupe);
         if ($adhesion === null) {
-            return $this->json(['erreur' => "Cet utilisateur n'est pas membre du groupe."], Response::HTTP_NOT_FOUND);
+            return $this->json(['erreur' => "Vous n'êtes pas membre de ce groupe."], Response::HTTP_NOT_FOUND);
         }
         if ($adhesion->getRole() === RoleGroupe::Proprietaire) {
             return $this->json(
@@ -173,14 +178,109 @@ class GroupeController extends AbstractController
             );
         }
 
-        $this->em->createQuery('UPDATE App\Entity\Note n SET n.groupe = NULL WHERE n.groupe = :g AND n.auteur = :u')
-            ->setParameter('g', $groupe)
-            ->setParameter('u', $cible)
-            ->execute();
+        $this->detacherNotes($groupe, $cible);
+        $this->em->remove($adhesion);
+        $this->em->flush();
+        $this->journal->enregistrer($acteur, 'depart_groupe', 'groupe', $groupe->getId(), $groupe->getId());
+
+        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Les notes signées d'un membre dans le groupe, proposées au propriétaire comme preuves d'une exclusion.
+     * Les notes anonymes sont exclues : l'anonymat ne se lève pas dans cette version.
+     */
+    #[Route('/{id<\d+>}/membres/{idUtilisateur<\d+>}/notes', name: 'api_groupes_notes_membre', methods: ['GET'])]
+    public function notesDuMembre(
+        Groupe $groupe,
+        #[MapEntity(id: 'idUtilisateur')] Utilisateur $cible,
+        #[CurrentUser] Utilisateur $acteur,
+    ): JsonResponse {
+        $this->denyAccessUnlessGranted(GroupeVoter::GERER, $groupe);
+        if ($this->adhesions->trouver($cible, $groupe) === null) {
+            return $this->json(['erreur' => "Cet utilisateur n'est pas membre du groupe."], Response::HTTP_NOT_FOUND);
+        }
+
+        $notes = $this->em->getRepository(Note::class)->findBy(['groupe' => $groupe, 'auteur' => $cible], ['dateModification' => 'DESC']);
+        $signees = array_values(array_filter($notes, fn (Note $n) => $n->getModeSignature() !== ModeSignature::Anonyme));
+
+        return $this->json(array_map(fn (Note $n) => $this->presentateur->presenter($n, $acteur), $signees));
+    }
+
+    /**
+     * Exclut un membre (propriétaire uniquement). Le motif est obligatoire ; les notes désignées sont copiées
+     * dans le journal d'activité (MongoDB) avant d'être détachées du groupe, pour garder une trace des preuves.
+     * La personne exclue retrouve ses notes dans son carnet personnel.
+     */
+    #[Route('/{id<\d+>}/membres/{idUtilisateur<\d+>}/exclusion', name: 'api_groupes_exclusion', methods: ['POST'])]
+    public function exclure(
+        Groupe $groupe,
+        #[MapEntity(id: 'idUtilisateur')] Utilisateur $cible,
+        #[MapRequestPayload] ExclusionDto $dto,
+        #[CurrentUser] Utilisateur $acteur,
+    ): JsonResponse {
+        $this->denyAccessUnlessGranted(GroupeVoter::GERER, $groupe);
+
+        $adhesion = $this->adhesions->trouver($cible, $groupe);
+        if ($adhesion === null) {
+            return $this->json(['erreur' => "Cet utilisateur n'est pas membre du groupe."], Response::HTTP_NOT_FOUND);
+        }
+        if ($adhesion->getRole() === RoleGroupe::Proprietaire) {
+            return $this->json(['erreur' => 'Le propriétaire ne peut pas être exclu de son groupe.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Chaque preuve doit être une note signée de ce membre, dans ce groupe.
+        $preuves = [];
+        foreach (array_unique($dto->notesIds) as $idNote) {
+            $note = $this->em->getRepository(Note::class)->find($idNote);
+            if (
+                $note === null
+                || $note->getGroupe()?->getId() !== $groupe->getId()
+                || $note->getAuteur()->getId() !== $cible->getId()
+                || $note->getModeSignature() === ModeSignature::Anonyme
+            ) {
+                return $this->json(
+                    ['erreur' => "Une des notes désignées n'est pas une note signée de ce membre dans ce groupe."],
+                    Response::HTTP_UNPROCESSABLE_ENTITY,
+                );
+            }
+            $preuves[] = [
+                'note_id' => $note->getId(),
+                'titre' => $note->getTitre(),
+                'contenu' => $note->getContenu(),
+                'sources' => array_map(fn ($s) => $s->getUrl(), $note->getSources()->toArray()),
+                'date_creation' => $note->getDateCreation()->format(\DATE_ATOM),
+            ];
+        }
+
+        $motif = trim($dto->motif);
+        $nomGroupe = $groupe->getNom();
+        $idGroupe = $groupe->getId();
+
+        $this->detacherNotes($groupe, $cible);
         $this->em->remove($adhesion);
         $this->em->flush();
 
+        // Une entrée pour le propriétaire (preuves comprises), une pour la personne exclue (elle voit le motif).
+        $this->journal->enregistrer(
+            $acteur, 'exclusion_membre', 'utilisateur', $cible->getId(), $idGroupe,
+            ['motif' => $motif, 'preuves' => $preuves],
+        );
+        $this->journal->enregistrer(
+            $cible, 'exclusion_subie', 'groupe', $idGroupe, $idGroupe,
+            ['motif' => $motif, 'groupe' => $nomGroupe],
+        );
+
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /** Les notes que cette personne avait partagées dans le groupe redeviennent personnelles. */
+    private function detacherNotes(Groupe $groupe, Utilisateur $auteur): void
+    {
+        $this->em->createQuery('UPDATE App\Entity\Note n SET n.groupe = NULL WHERE n.groupe = :g AND n.auteur = :u')
+            ->setParameter('g', $groupe)
+            ->setParameter('u', $auteur)
+            ->execute();
     }
 
     /** @return array<string, mixed> */
