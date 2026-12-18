@@ -1,0 +1,99 @@
+<app-entete />
+
+<main class="contenu">
+  <div>
+    <h1>Préférences</h1>
+    <p class="sous-titre">Réglez l'apparence du carnet et la façon dont vous signez vos notes.</p>
+  </div>
+
+  <section class="bloc" aria-labelledby="t-affichage">
+    <div class="ligne">
+      <div class="texte">
+        <h2 id="t-affichage">Mode daltonien</h2>
+        <p>Les liens passent en bleu franc, soulignés d'un trait plein et plus épais. Les rôles et les statuts restent écrits en toutes lettres : la couleur ne porte jamais seule l'information. Ce réglage est enregistré dans votre compte.</p>
+      </div>
+      <button type="button" class="bouton" [attr.aria-pressed]="dalto.actif()" (click)="dalto.basculer()">
+        Mode daltonien : {{ dalto.actif() ? 'activé' : 'désactivé' }}
+      </button>
+    </div>
+    <div class="apercu">
+      <p class="legende">Aperçu</p>
+      <p>Exemple de lien : <a class="lk" routerLink="/groupes">vos groupes</a> et <a class="lk" routerLink="/carnet">votre carnet</a>.</p>
+    </div>
+  </section>
+
+  <section class="bloc" aria-labelledby="t-signature">
+    <h2 id="t-signature">Signature des notes</h2>
+    <p>Choisissez comment vos nouvelles notes sont signées par défaut. Vous pourrez toujours changer pour une note précise. Une note anonyme ne révèle jamais son auteur aux autres membres.</p>
+
+    <form (submit)="$event.preventDefault(); enregistrerProfil()" class="formulaire">
+      <div class="champ">
+        <label for="nom">Nom (facultatif)</label>
+        <input id="nom" type="text" autocomplete="name" maxlength="100" [formControl]="nom">
+        <p class="aide">Utilisé seulement si vous choisissez de signer par votre nom.</p>
+      </div>
+
+      <fieldset class="champ">
+        <legend>Signature par défaut</legend>
+        <label class="radio">
+          <input type="radio" name="signature" [checked]="signature() === 'pseudo'" (change)="choisirSignature('pseudo')">
+          Pseudo ({{ auth.utilisateur()?.pseudo }})
+        </label>
+        <label class="radio">
+          <input type="radio" name="signature" [checked]="signature() === 'nom'" [disabled]="!nomSaisi()" (change)="choisirSignature('nom')">
+          Nom @if (!nomSaisi()) { (saisissez d'abord votre nom) }
+        </label>
+        <label class="radio">
+          <input type="radio" name="signature" [checked]="signature() === 'anonyme'" (change)="choisirSignature('anonyme')">
+          Anonyme
+        </label>
+      </fieldset>
+
+      @if (erreurProfil()) {
+        <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreurProfil() }}</p>
+      }
+      @if (messageProfil()) {
+        <p class="succes" role="status"><strong>Succès :</strong> {{ messageProfil() }}</p>
+      }
+
+      <div>
+        <button type="submit" class="btn-principal" [disabled]="enregistrement()">
+          {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="bloc danger" aria-labelledby="t-suppression">
+    <h2 id="t-suppression">Supprimer mon compte</h2>
+    <p>La suppression est définitive. Elle efface votre compte, vos notes, vos tags et votre historique d'activité. Vous quittez tous vos groupes ; les groupes dont vous êtes seul membre sont supprimés.</p>
+    <p>Si vous êtes propriétaire d'un groupe qui compte d'autres membres, supprimez-le d'abord depuis sa page.</p>
+
+    @if (!suppressionOuverte()) {
+      <div>
+        <button type="button" class="bouton danger-bouton" (click)="ouvrirSuppression()">Supprimer mon compte…</button>
+      </div>
+    } @else {
+      <form class="confirmation" (submit)="$event.preventDefault(); supprimer()" aria-label="Confirmer la suppression du compte">
+        <p><strong>Cette action est irréversible.</strong> Saisissez votre mot de passe pour confirmer.</p>
+        <div class="champ">
+          <label for="mdp">Mot de passe</label>
+          <input id="mdp" type="password" autocomplete="current-password" [formControl]="motDePasse"
+                 [attr.aria-invalid]="motDePasseVide()" [attr.aria-describedby]="motDePasseVide() ? 'mdp-erreur' : null">
+          @if (motDePasseVide()) {
+            <p id="mdp-erreur" class="champ-erreur">Erreur : saisissez votre mot de passe.</p>
+          }
+        </div>
+        @if (erreurSuppression()) {
+          <p class="erreur" role="alert"><strong>Erreur :</strong> {{ erreurSuppression() }}</p>
+        }
+        <div class="boutons">
+          <button type="submit" class="btn-principal" [disabled]="suppressionEnCours()">
+            {{ suppressionEnCours() ? 'Suppression…' : 'Oui, supprimer définitivement mon compte' }}
+          </button>
+          <button type="button" class="bouton" [disabled]="suppressionEnCours()" (click)="annulerSuppression()">Annuler</button>
+        </div>
+      </form>
+    }
+  </section>
+</main>

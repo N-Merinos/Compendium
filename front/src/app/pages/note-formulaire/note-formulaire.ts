@@ -88,6 +88,9 @@ export class NoteFormulaire {
     if (id !== null) {
       this.idNote.set(Number(id));
       this.charger(Number(id));
+    } else {
+      // Nouvelle note : la signature proposée est celle choisie dans les préférences.
+      this.signature.set(this.auth.utilisateur()?.signatureDefaut ?? 'pseudo');
     }
   }
 

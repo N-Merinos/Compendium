@@ -275,7 +275,7 @@ legend {
   min-height: 32px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .contenu {
     padding: 16px 16px 96px;
     gap: 16px;

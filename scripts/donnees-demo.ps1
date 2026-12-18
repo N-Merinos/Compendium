@@ -13,9 +13,13 @@ function Appel($methode, $chemin, $corps = $null, $jeton = $null) {
     catch { "ERREUR HTTP " + $_.Exception.Response.StatusCode.value__ }
 }
 
-$null = Appel Post '/inscription' @{ email = 'demo@exemple.fr'; pseudo = 'demo_dev'; nom = 'Nicolas'; motDePasse = 'MotDePasse-2026'; estMajeur = $true }
+$null = Appel Post '/inscription' @{ email = 'demo@exemple.fr'; pseudo = 'demo_dev'; nom = 'Démo'; motDePasse = 'MotDePasse-2026'; estMajeur = $true }
 $jeton = (Appel Post '/login' @{ email = 'demo@exemple.fr'; password = 'MotDePasse-2026' }).token
 
+if (-not $jeton) {
+    Write-Host 'Connexion impossible : vérifiez que l''API tourne et que le pseudo demo_dev ou l''adresse demo@exemple.fr ne sont pas pris par un autre compte.' -ForegroundColor Red
+    exit 1
+}
 if (@(Appel Get '/notes' $null $jeton).Count -gt 0) {
     Write-Host 'Des notes existent déjà pour ce compte : rien n''a été ajouté.' -ForegroundColor Yellow
     exit

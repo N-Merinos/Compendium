@@ -89,6 +89,28 @@ class JournalActivite
         return $entrees;
     }
 
+    /**
+     * Droit à l'effacement : supprime les entrées d'un utilisateur et efface son identité des entrées des autres
+     * (cible d'une exclusion, membre ajouté), y compris la copie de ses notes conservée comme preuve.
+     */
+    public function effacer(int $idUtilisateur): void
+    {
+        try {
+            $collection = $this->collection();
+            $collection->deleteMany(['utilisateur_id' => $idUtilisateur]);
+            $collection->updateMany(
+                ['cible.type' => 'utilisateur', 'cible.id' => $idUtilisateur],
+                ['$set' => ['cible' => null], '$unset' => ['details.preuves' => '']],
+            );
+            $collection->updateMany(
+                ['details.membre_id' => $idUtilisateur],
+                ['$unset' => ['details.membre_id' => '']],
+            );
+        } catch (\Throwable $e) {
+            $this->logger->error("Journal d'activité indisponible : " . $e->getMessage());
+        }
+    }
+
     private function collection(): Collection
     {
         // Délais courts : si MongoDB est arrêté, l'API ne reste pas bloquée.

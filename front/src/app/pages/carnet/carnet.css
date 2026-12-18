@@ -149,22 +149,32 @@ h1 {
   gap: 6px 16px;
 }
 
-/* Mobile : les tags passent en bandeau, les cartes se réduisent à l'essentiel, de la place est laissée au menu du bas. */
-@media (max-width: 760px) {
+/* Mobile : titre, recherche, puis tags juste sous la recherche ; les cartes se réduisent à l'essentiel
+   et de la place est laissée au menu du bas. « display: contents » fait des enfants des deux colonnes
+   les éléments directs de la page, ce qui permet de les réordonner. */
+@media (max-width: 900px) {
   .contenu {
+    flex-direction: column;
+    flex-wrap: nowrap;
     padding: 16px 16px 96px;
-    gap: 16px;
+    gap: 14px;
   }
-  .lateral {
-    flex: 1 1 100%;
-    order: 2;
-  }
+  .lateral,
   .principal {
-    order: 1;
-    flex-basis: 100%;
+    display: contents;
   }
+  .titre { order: 1; }
+  .recherche { order: 2; }
+  .sec-tags { order: 3; }
+  .filtres { order: 4; }
+  .erreur { order: 5; }
+  .notes { order: 6; }
   .groupes {
     display: none;
+  }
+  .sec-tags h2 {
+    font-size: 16px;
+    margin-bottom: 6px;
   }
   .tags {
     flex-direction: row;

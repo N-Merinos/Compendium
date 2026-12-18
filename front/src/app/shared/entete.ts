@@ -23,7 +23,7 @@ export class Entete {
   protected liens: LienMenu[] = [
     { texte: 'Mon carnet', chemin: '/carnet', pret: true },
     { texte: 'Groupes', chemin: '/groupes', pret: true },
-    { texte: 'Préférences', chemin: '/preferences', pret: false },
+    { texte: 'Préférences', chemin: '/preferences', pret: true },
   ];
   protected nouvelle: LienMenu = { texte: '+ Nouvelle note', chemin: '/notes/nouvelle', pret: true };
 

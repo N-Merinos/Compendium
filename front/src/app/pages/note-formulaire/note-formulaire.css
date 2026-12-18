@@ -186,7 +186,7 @@ select:focus-visible {
   color: var(--discret);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .contenu {
     padding: 16px 16px 96px;
   }

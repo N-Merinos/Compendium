@@ -5,7 +5,8 @@ import { DaltonienService } from './daltonien.service';
   selector: 'app-bouton-daltonien',
   template: `
     <button type="button" (click)="dalto.basculer()" [attr.aria-pressed]="dalto.actif()" [class.clair]="clair()">
-      Mode daltonien : {{ dalto.actif() ? 'activé' : 'désactivé' }}
+      <span class="long">Mode daltonien : {{ dalto.actif() ? 'activé' : 'désactivé' }}</span>
+      <span class="court" aria-hidden="true">Daltonien : {{ dalto.actif() ? 'oui' : 'non' }}</span>
     </button>
   `,
   styles: `
@@ -27,6 +28,27 @@ import { DaltonienService } from './daltonien.service';
     button[aria-pressed='true'] {
       background: #C9A24B;
       color: #2A2118;
+    }
+    .court {
+      display: none;
+    }
+    /* Écran étroit : libellé plus court pour que l'en-tête tienne sur une ligne. */
+    @media (max-width: 900px) {
+      .long {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .court {
+        display: inline;
+      }
+      button {
+        padding: 6px 10px;
+        min-height: 44px;
+      }
     }
   `,
 })

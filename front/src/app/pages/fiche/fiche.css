@@ -164,7 +164,7 @@ dd {
   font-weight: 500;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .contenu {
     padding: 16px 16px 96px;
   }

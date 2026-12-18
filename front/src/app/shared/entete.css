@@ -71,7 +71,7 @@
 }
 
 /* Mobile : l'en-tête se réduit et le menu passe en bas de l'écran. */
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .menu,
   .nouvelle,
   .pseudo {
@@ -81,6 +81,12 @@
     padding: 10px 16px;
     gap: 8px 12px;
     justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+  .sortie {
+    min-height: 44px;
+    font-size: 13px;
+    white-space: nowrap;
   }
   .marque {
     font-size: 22px;

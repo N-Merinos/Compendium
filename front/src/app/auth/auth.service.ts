@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, switchMap, tap } from 'rxjs';
 import { API_URL } from '../config';
-import { DonneesInscription, Utilisateur } from './modeles';
+import { CorpsPreferences, DonneesInscription, Utilisateur } from './modeles';
 
 const CLE_JETON = 'jeton';
 
@@ -35,6 +35,16 @@ export class AuthService {
 
   chargerProfil(): Observable<Utilisateur> {
     return this.http.get<Utilisateur>(`${API_URL}/moi`).pipe(tap((u) => this.utilisateur.set(u)));
+  }
+
+  /** Modifie les préférences du compte ; la réponse est le profil à jour. */
+  majPreferences(corps: CorpsPreferences): Observable<Utilisateur> {
+    return this.http.patch<Utilisateur>(`${API_URL}/moi`, corps).pipe(tap((u) => this.utilisateur.set(u)));
+  }
+
+  /** Supprime définitivement le compte (le mot de passe est redemandé), puis efface la session. */
+  supprimerCompte(motDePasse: string): Observable<unknown> {
+    return this.http.post(`${API_URL}/moi/suppression`, { motDePasse }).pipe(tap(() => this.oublier()));
   }
 
   /** Efface le jeton et le profil, sans changer de page. */
