@@ -34,7 +34,17 @@ class NotePresenter
             'estMienne' => $estMienne,
             'groupeId' => $note->getGroupe()?->getId(),
             'sources' => array_map(
-                fn (Source $s) => ['id' => $s->getId(), 'url' => $s->getUrl(), 'titrePage' => $s->getTitrePage()],
+                fn (Source $s) => [
+                    'id' => $s->getId(),
+                    'type' => $s->getType()->value,
+                    'url' => $s->getUrl(),
+                    'titre' => $s->getTitrePage(),
+                    'auteur' => $s->getAuteur(),
+                    'annee' => $s->getAnnee(),
+                    'editeur' => $s->getEditeur(),
+                    'passage' => $s->getPassage(),
+                    'libelle' => $s->getLibelle(),
+                ],
                 $note->getSources()->toArray(),
             ),
             // Les tags sont personnels : seul leur propriétaire les voit.

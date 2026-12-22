@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { GroupesService } from '../../groupes/groupes.service';
 import { GroupeResume } from '../../groupes/modeles';
-import { Note } from '../../notes/modeles';
+import { Note, SourceNote } from '../../notes/modeles';
 import { messageErreurNote } from '../../notes/erreurs';
 import { NotesService } from '../../notes/notes.service';
 import { Entete } from '../../shared/entete';
@@ -108,7 +108,16 @@ export class Fiche {
     });
   }
 
-  protected adresse(url: string): string {
+  /** Éditeur, année et passage d'un ouvrage, à la suite de son titre (« , Éditeur, 2008, chapitre 3 »). */
+  protected detailsOuvrage(s: SourceNote): string {
+    const morceaux = [s.editeur, s.annee === null ? null : String(s.annee), s.passage].filter((m) => m !== null && m !== '');
+    return morceaux.length > 0 ? ', ' + morceaux.join(', ') : '';
+  }
+
+  protected adresse(url: string | null): string {
+    if (url === null) {
+      return '';
+    }
     try {
       const u = new URL(url);
       return (u.hostname.replace(/^www\./, '') + u.pathname).replace(/\/$/, '');
@@ -117,7 +126,10 @@ export class Fiche {
     }
   }
 
-  protected nomSource(url: string): string {
+  protected nomSource(url: string | null): string {
+    if (url === null) {
+      return '';
+    }
     try {
       return new URL(url).hostname.replace(/^www\./, '');
     } catch {

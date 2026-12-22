@@ -32,6 +32,9 @@ import { DaltonienService } from './daltonien.service';
     .court {
       display: none;
     }
+    button {
+      white-space: nowrap;
+    }
     /* Écran étroit : libellé plus court pour que l'en-tête tienne sur une ligne. */
     @media (max-width: 900px) {
       .long {
@@ -46,8 +49,9 @@ import { DaltonienService } from './daltonien.service';
         display: inline;
       }
       button {
-        padding: 6px 10px;
+        padding: 6px 8px;
         min-height: 44px;
+        font-size: 12px;
       }
     }
   `,

@@ -1,7 +1,31 @@
+export type TypeSource = 'web' | 'ouvrage';
+
+/** Source citée par une note : une page web ou un ouvrage physique. */
 export interface SourceNote {
   id: number;
-  url: string;
-  titrePage: string | null;
+  type: TypeSource;
+  /** Toujours présente pour une source web ; facultative pour un ouvrage. */
+  url: string | null;
+  /** Titre de l'ouvrage (null pour une source web). */
+  titre: string | null;
+  auteur: string | null;
+  annee: number | null;
+  editeur: string | null;
+  /** Page ou chapitre concerné. */
+  passage: string | null;
+  /** Texte court qui désigne la source (adresse, ou « Auteur, Titre (année) »). */
+  libelle: string;
+}
+
+/** Source envoyée à l'API. */
+export interface CorpsSource {
+  type: TypeSource;
+  url: string | null;
+  titre: string | null;
+  auteur: string | null;
+  annee: number | null;
+  editeur: string | null;
+  passage: string | null;
 }
 
 /** Note renvoyée par l'API. */
@@ -40,7 +64,7 @@ export type ModeSignature = 'nom' | 'pseudo' | 'anonyme';
 export interface CorpsNote {
   titre: string;
   contenu: string;
-  sources: string[];
+  sources: CorpsSource[];
   tags: string[];
   modeSignature: ModeSignature;
   groupeId: number | null;

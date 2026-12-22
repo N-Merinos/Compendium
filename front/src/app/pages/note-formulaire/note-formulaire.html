@@ -2,7 +2,7 @@
 
 <main class="contenu">
   <h1>{{ idNote() === null ? 'Nouvelle note' : 'Modifier la note' }}</h1>
-  <p class="sous-titre">Notez l'information et gardez le lien de la source pour la retrouver et la vérifier.</p>
+  <p class="sous-titre">Notez l'information et gardez sa source (page web ou livre) pour la retrouver et la vérifier.</p>
 
   @if (chargement()) {
     <p role="status" class="etat">Chargement de la note…</p>
@@ -42,22 +42,92 @@
       </div>
 
       <fieldset class="champ sources">
-        <legend>{{ sources.length > 1 ? 'Liens des sources' : 'Lien de la source' }}</legend>
+        <legend>{{ sources.length > 1 ? 'Sources' : 'Source' }}</legend>
+        <p class="aide">Une note cite au moins une source : une page web ou un livre, une revue, un cours imprimé…</p>
+
         @for (s of sources.controls; track s; let i = $index) {
-          <div class="ligne-source">
-            <label [for]="'src' + i" class="sr-only">Source {{ i + 1 }}</label>
-            <input [id]="'src' + i" type="text" inputmode="url" autocomplete="off" placeholder="https://" [formControl]="s"
-                   [attr.aria-invalid]="afficher(s) ? 'true' : null"
-                   [attr.aria-describedby]="afficher(s) ? 'src-err' + i : null">
-            @if (sources.length > 1) {
-              <button type="button" class="petit" (click)="retirerSource(i)">
-                Retirer<span class="sr-only"> la source {{ i + 1 }}</span>
-              </button>
+          <div class="source" role="group" [attr.aria-label]="'Source ' + (i + 1)">
+            <div class="source-tete">
+              <span class="source-numero">Source {{ i + 1 }}</span>
+              @if (sources.length > 1) {
+                <button type="button" class="petit" (click)="retirerSource(i)">
+                  Retirer<span class="sr-only"> la source {{ i + 1 }}</span>
+                </button>
+              }
+            </div>
+
+            <div class="types" role="radiogroup" [attr.aria-label]="'Type de la source ' + (i + 1)">
+              <label class="radio">
+                <input type="radio" [name]="'type' + i" value="web" [formControl]="s.controls.type"> Page web
+              </label>
+              <label class="radio">
+                <input type="radio" [name]="'type' + i" value="ouvrage" [formControl]="s.controls.type"> Livre ou autre support physique
+              </label>
+            </div>
+
+            @if (estWeb(s)) {
+              <div class="champ">
+                <label [for]="'url' + i">Adresse de la page</label>
+                <input [id]="'url' + i" type="text" inputmode="url" autocomplete="off" placeholder="https://"
+                       [formControl]="s.controls.url"
+                       [attr.aria-invalid]="afficher(s.controls.url) ? 'true' : null"
+                       [attr.aria-describedby]="afficher(s.controls.url) ? 'url-err' + i : null">
+                @if (afficher(s.controls.url)) {
+                  <p [id]="'url-err' + i" class="champ-erreur"><strong>Erreur :</strong> {{ messageUrl(s.controls.url) }}</p>
+                }
+              </div>
+            } @else {
+              <div class="grille">
+                <div class="champ">
+                  <label [for]="'titre-src' + i">Titre de l'ouvrage</label>
+                  <input [id]="'titre-src' + i" type="text" autocomplete="off" [formControl]="s.controls.titre"
+                         [attr.aria-invalid]="afficher(s.controls.titre) ? 'true' : null"
+                         [attr.aria-describedby]="afficher(s.controls.titre) ? 'titre-src-err' + i : null">
+                  @if (afficher(s.controls.titre)) {
+                    <p [id]="'titre-src-err' + i" class="champ-erreur"><strong>Erreur :</strong> {{ s.controls.titre.errors?.['maxlength'] ? "Le titre ne doit pas dépasser 255 caractères." : "Indiquez le titre de l'ouvrage." }}</p>
+                  }
+                </div>
+                <div class="champ">
+                  <label [for]="'auteur' + i">Auteur</label>
+                  <input [id]="'auteur' + i" type="text" autocomplete="off" [formControl]="s.controls.auteur"
+                         [attr.aria-invalid]="afficher(s.controls.auteur) ? 'true' : null"
+                         [attr.aria-describedby]="afficher(s.controls.auteur) ? 'auteur-err' + i : null">
+                  @if (afficher(s.controls.auteur)) {
+                    <p [id]="'auteur-err' + i" class="champ-erreur"><strong>Erreur :</strong> {{ s.controls.auteur.errors?.['maxlength'] ? "Le nom de l'auteur ne doit pas dépasser 255 caractères." : "Indiquez le nom de l'auteur." }}</p>
+                  }
+                </div>
+                <div class="champ">
+                  <label [for]="'annee' + i">Année (facultatif)</label>
+                  <input [id]="'annee' + i" type="text" inputmode="numeric" autocomplete="off" [formControl]="s.controls.annee"
+                         [attr.aria-invalid]="afficher(s.controls.annee) ? 'true' : null"
+                         [attr.aria-describedby]="afficher(s.controls.annee) ? 'annee-err' + i : null">
+                  @if (afficher(s.controls.annee)) {
+                    <p [id]="'annee-err' + i" class="champ-erreur"><strong>Erreur :</strong> L'année doit être un nombre (par exemple 2008).</p>
+                  }
+                </div>
+                <div class="champ">
+                  <label [for]="'editeur' + i">Éditeur (facultatif)</label>
+                  <input [id]="'editeur' + i" type="text" autocomplete="off" [formControl]="s.controls.editeur"
+                         [attr.aria-invalid]="afficher(s.controls.editeur) ? 'true' : null">
+                </div>
+                <div class="champ">
+                  <label [for]="'passage' + i">Page ou chapitre (facultatif)</label>
+                  <input [id]="'passage' + i" type="text" autocomplete="off" [formControl]="s.controls.passage"
+                         [attr.aria-invalid]="afficher(s.controls.passage) ? 'true' : null">
+                </div>
+                <div class="champ">
+                  <label [for]="'url' + i">Lien web (facultatif)</label>
+                  <input [id]="'url' + i" type="text" inputmode="url" autocomplete="off" placeholder="https://"
+                         [formControl]="s.controls.url"
+                         [attr.aria-invalid]="afficher(s.controls.url) ? 'true' : null"
+                         [attr.aria-describedby]="afficher(s.controls.url) ? 'url-err' + i : null">
+                  @if (afficher(s.controls.url)) {
+                    <p [id]="'url-err' + i" class="champ-erreur"><strong>Erreur :</strong> {{ messageUrl(s.controls.url) }}</p>
+                  }
+                </div>
+              </div>
             }
           </div>
-          @if (afficher(s)) {
-            <p [id]="'src-err' + i" class="champ-erreur"><strong>Erreur :</strong> {{ messageSource(s) }}</p>
-          }
         }
         @if (sources.length < 20) {
           <button type="button" class="lk lien-bouton ajout" (click)="ajouterSource()">+ Ajouter une autre source</button>

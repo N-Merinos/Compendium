@@ -5,7 +5,7 @@ import { AuthService } from '../../auth/auth.service';
 import { GroupesService } from '../../groupes/groupes.service';
 import { GroupeResume } from '../../groupes/modeles';
 import { messagesErreurNote } from '../../notes/erreurs';
-import { CorpsNote, ModeSignature } from '../../notes/modeles';
+import { CorpsNote, CorpsSource, ModeSignature, SourceNote, TypeSource } from '../../notes/modeles';
 import { NotesService } from '../../notes/notes.service';
 import { Entete } from '../../shared/entete';
 
@@ -28,6 +28,48 @@ function adresseWeb(c: AbstractControl): ValidationErrors | null {
     return u.protocol === 'http:' || u.protocol === 'https:' ? null : { adresse: true };
   } catch {
     return { adresse: true };
+  }
+}
+
+/** L'année est facultative ; si elle est saisie, c'est un nombre de 1 à 4 chiffres, pas dans le futur lointain. */
+function anneeValide(c: AbstractControl): ValidationErrors | null {
+  const v = typeof c.value === 'string' ? c.value.trim() : '';
+  if (v === '') {
+    return null;
+  }
+  const max = new Date().getFullYear() + 1;
+  return /^\d{1,4}$/.test(v) && Number(v) >= 1 && Number(v) <= max ? null : { annee: true };
+}
+
+/** Une source : page web (adresse obligatoire) ou ouvrage (titre et auteur obligatoires). */
+function creerSource(fb: NonNullableFormBuilder, s?: SourceNote) {
+  const groupe = fb.group({
+    type: fb.control<TypeSource>(s?.type ?? 'web'),
+    url: fb.control(s?.url ?? ''),
+    titre: fb.control(s?.titre ?? ''),
+    auteur: fb.control(s?.auteur ?? ''),
+    annee: fb.control(s?.annee != null ? String(s.annee) : ''),
+    editeur: fb.control(s?.editeur ?? ''),
+    passage: fb.control(s?.passage ?? ''),
+  });
+  ajusterRegles(groupe);
+  groupe.controls.type.valueChanges.subscribe(() => ajusterRegles(groupe));
+  return groupe;
+}
+
+type GroupeSource = ReturnType<typeof creerSource>;
+
+/** Les champs obligatoires dépendent du type de source choisi. */
+function ajusterRegles(g: GroupeSource): void {
+  const web = g.controls.type.value === 'web';
+  g.controls.url.setValidators(web ? [pasVide, adresseWeb] : [adresseWeb]);
+  g.controls.titre.setValidators(web ? [] : [pasVide, Validators.maxLength(255)]);
+  g.controls.auteur.setValidators(web ? [] : [pasVide, Validators.maxLength(255)]);
+  g.controls.annee.setValidators(web ? [] : [anneeValide]);
+  g.controls.editeur.setValidators(web ? [] : [Validators.maxLength(255)]);
+  g.controls.passage.setValidators(web ? [] : [Validators.maxLength(255)]);
+  for (const c of Object.values(g.controls)) {
+    c.updateValueAndValidity({ emitEvent: false });
   }
 }
 
@@ -66,7 +108,7 @@ export class NoteFormulaire {
   protected formulaire = this.fb.group({
     titre: ['', [pasVide, Validators.maxLength(255)]],
     contenu: ['', [pasVide]],
-    sources: this.fb.array([this.fb.control('', [pasVide, adresseWeb])]),
+    sources: this.fb.array([creerSource(this.fb)]),
   });
   protected saisieTag = this.fb.control('');
 
@@ -103,8 +145,8 @@ export class NoteFormulaire {
         } else {
           this.formulaire.patchValue({ titre: n.titre, contenu: n.contenu });
           this.sources.clear();
-          for (const s of n.sources.length > 0 ? n.sources : [{ url: '' }]) {
-            this.sources.push(this.fb.control(s.url, [pasVide, adresseWeb]));
+          for (const s of n.sources.length > 0 ? n.sources : [undefined]) {
+            this.sources.push(creerSource(this.fb, s));
           }
           this.tags.set(n.tags);
           this.groupe.set(n.groupeId === null ? '' : String(n.groupeId));
@@ -133,7 +175,7 @@ export class NoteFormulaire {
     return 'Le titre est obligatoire.';
   }
 
-  protected messageSource(c: AbstractControl): string {
+  protected messageUrl(c: AbstractControl): string {
     return c.errors?.['adresse']
       ? "Cette adresse n'est pas valide : elle doit commencer par http:// ou https://."
       : "Indiquez l'adresse de la source.";
@@ -141,9 +183,13 @@ export class NoteFormulaire {
 
   // ---- Sources ----
 
+  protected estWeb(s: GroupeSource): boolean {
+    return s.controls.type.value === 'web';
+  }
+
   protected ajouterSource(): void {
     if (this.sources.length < MAX_SOURCES) {
-      this.sources.push(this.fb.control('', [pasVide, adresseWeb]));
+      this.sources.push(creerSource(this.fb));
     }
   }
 
@@ -200,6 +246,22 @@ export class NoteFormulaire {
 
   // ---- Envoi ----
 
+  private corpsSource(s: { type: TypeSource; url: string; titre: string; auteur: string; annee: string; editeur: string; passage: string }): CorpsSource {
+    const vide = (t: string) => (t.trim() === '' ? null : t.trim());
+    if (s.type === 'web') {
+      return { type: 'web', url: s.url.trim(), titre: null, auteur: null, annee: null, editeur: null, passage: null };
+    }
+    return {
+      type: 'ouvrage',
+      url: vide(s.url),
+      titre: s.titre.trim(),
+      auteur: s.auteur.trim(),
+      annee: vide(s.annee) === null ? null : Number(s.annee),
+      editeur: vide(s.editeur),
+      passage: vide(s.passage),
+    };
+  }
+
   protected enregistrer(): void {
     this.tentative.set(true);
     this.ajouterTags();
@@ -214,7 +276,7 @@ export class NoteFormulaire {
     const corps: CorpsNote = {
       titre: v.titre.trim(),
       contenu: v.contenu.trim(),
-      sources: v.sources.map((s) => s.trim()),
+      sources: v.sources.map((s): CorpsSource => this.corpsSource(s)),
       tags: this.tags(),
       modeSignature: this.signature(),
       groupeId: this.groupe() === '' ? null : Number(this.groupe()),

@@ -248,7 +248,7 @@ class GroupeController extends AbstractController
                 'note_id' => $note->getId(),
                 'titre' => $note->getTitre(),
                 'contenu' => $note->getContenu(),
-                'sources' => array_map(fn ($s) => $s->getUrl(), $note->getSources()->toArray()),
+                'sources' => array_map(fn ($s) => $s->getLibelle(), $note->getSources()->toArray()),
                 'date_creation' => $note->getDateCreation()->format(\DATE_ATOM),
             ];
         }

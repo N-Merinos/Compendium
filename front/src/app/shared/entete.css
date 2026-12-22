@@ -130,3 +130,17 @@
     line-height: 1;
   }
 }
+
+/* Très petits écrans : l'avatar disparaît pour que « Se déconnecter » reste entier sur la même ligne. */
+@media (max-width: 520px) {
+  .avatar {
+    display: none;
+  }
+  .marque {
+    font-size: 20px;
+  }
+  .interieur {
+    padding: 10px 12px;
+    gap: 6px 8px;
+  }
+}

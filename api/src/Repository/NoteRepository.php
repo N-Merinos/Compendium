@@ -19,7 +19,7 @@ class NoteRepository extends ServiceEntityRepository
      * Notes écrites par l'utilisateur, de la plus récemment modifiée à la plus ancienne.
      * Filtres facultatifs :
      *  - $tag : un tag exact ;
-     *  - $mot : un mot cherché dans le titre, le contenu ou les tags ;
+     *  - $mot : un mot cherché dans le titre, le contenu, les tags ou le titre et l'auteur des ouvrages cités ;
      *  - $groupe : « prive » (notes personnelles) ou l'identifiant d'un groupe.
      *
      * @return Note[]
@@ -41,7 +41,9 @@ class NoteRepository extends ServiceEntityRepository
         if ($mot !== null && trim($mot) !== '') {
             $motif = '%' . addcslashes(mb_strtolower(trim($mot)), '%_\\') . '%';
             $qb->leftJoin('n.tags', 'tm')
-                ->andWhere('LOWER(n.titre) LIKE :mot OR LOWER(n.contenu) LIKE :mot OR tm.libelle LIKE :mot')
+                ->leftJoin('n.sources', 'sm')
+                ->andWhere('LOWER(n.titre) LIKE :mot OR LOWER(n.contenu) LIKE :mot OR tm.libelle LIKE :mot'
+                    . ' OR LOWER(sm.titrePage) LIKE :mot OR LOWER(sm.auteur) LIKE :mot')
                 ->setParameter('mot', $motif);
         }
 

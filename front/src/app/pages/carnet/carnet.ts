@@ -96,10 +96,14 @@ export class Carnet {
       return 'aucune';
     }
     let nom: string;
-    try {
-      nom = new URL(premiere.url).hostname.replace(/^www\./, '');
-    } catch {
-      nom = premiere.url;
+    if (premiere.type === 'ouvrage' || premiere.url === null) {
+      nom = `${premiere.auteur ?? ''}, ${premiere.titre ?? ''}`.replace(/^, |, $/g, '');
+    } else {
+      try {
+        nom = new URL(premiere.url).hostname.replace(/^www\./, '');
+      } catch {
+        nom = premiere.url;
+      }
     }
     return note.sources.length > 1 ? `${nom} (+${note.sources.length - 1})` : nom;
   }

@@ -35,8 +35,15 @@
         <ul class="sources">
           @for (s of n.sources; track s.id) {
             <li>
-              Source d'origine :
-              <a class="lk" [href]="s.url" target="_blank" rel="noopener noreferrer">{{ adresse(s.url) }}<span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>
+              @if (s.type === 'web') {
+                Source d'origine :
+                <a class="lk" [href]="s.url" target="_blank" rel="noopener noreferrer">{{ adresse(s.url) }}<span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>
+              } @else {
+                Ouvrage : {{ s.auteur }}, <cite>{{ s.titre }}</cite>{{ detailsOuvrage(s) }}
+                @if (s.url) {
+                  — <a class="lk" [href]="s.url" target="_blank" rel="noopener noreferrer">lien web<span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>
+                }
+              }
             </li>
           }
         </ul>
@@ -73,7 +80,11 @@
           <dt>{{ n.sources.length > 1 ? 'Sources' : 'Source' }}</dt>
           <dd>
             @for (s of n.sources; track s.id) {
-              <a class="lk" [href]="s.url" target="_blank" rel="noopener noreferrer">{{ nomSource(s.url) }}<span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>
+              @if (s.type === 'web') {
+                <a class="lk" [href]="s.url" target="_blank" rel="noopener noreferrer">{{ nomSource(s.url) }}<span class="sr-only"> (s'ouvre dans un nouvel onglet)</span></a>
+              } @else {
+                {{ s.auteur }}, <cite>{{ s.titre }}</cite> (ouvrage)
+              }
               @if (!$last) { <br> }
             }
           </dd>

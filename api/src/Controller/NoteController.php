@@ -10,6 +10,7 @@ use App\Entity\Tag;
 use App\Entity\Utilisateur;
 use App\Enum\ModeSignature;
 use App\Enum\RoleGroupe;
+use App\Enum\TypeSource;
 use App\Repository\AppartenanceRepository;
 use App\Repository\NoteRepository;
 use App\Security\NoteVoter;
@@ -153,12 +154,29 @@ class NoteController extends AbstractController
             ->setModeSignature($mode)
             ->setGroupe($groupe);
 
-        // Sources : on réutilise une source déjà connue (même adresse) ou on la crée.
+        // Sources : on réutilise une source identique déjà connue, sinon on la crée.
         $note->getSources()->clear();
-        foreach (array_unique(array_map('trim', $dto->sources)) as $url) {
-            $source = $em->getRepository(Source::class)->findOneBy(['url' => $url]);
+        foreach ($dto->sourcesNormalisees() as $donnees) {
+            $type = TypeSource::from($donnees['type']);
+            $criteres = [
+                'type' => $type,
+                'url' => $donnees['url'],
+                'titrePage' => $donnees['titre'],
+                'auteur' => $donnees['auteur'],
+                'annee' => $donnees['annee'],
+                'editeur' => $donnees['editeur'],
+                'passage' => $donnees['passage'],
+            ];
+            $source = $em->getRepository(Source::class)->findOneBy($criteres);
             if ($source === null) {
-                $source = (new Source())->setUrl($url);
+                $source = (new Source())
+                    ->setType($type)
+                    ->setUrl($donnees['url'])
+                    ->setTitrePage($donnees['titre'])
+                    ->setAuteur($donnees['auteur'])
+                    ->setAnnee($donnees['annee'])
+                    ->setEditeur($donnees['editeur'])
+                    ->setPassage($donnees['passage']);
                 $em->persist($source);
             }
             $note->addSource($source);
